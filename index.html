@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light-on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Ambient Desk Lamp</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        serif: ['Playfair Display', 'serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .light-on {
+    --bg: #FAF6F0;
+    --bg-deep: #F3EDE3;
+    --text-1: #1a1814;
+    --text-2: #7a7468;
+    --text-3: #b0a898;
+    --border: rgba(180,165,140,0.15);
+    --card-bg: rgba(255,252,247,0.7);
+    --btn-bg: #1a1814;
+    --btn-text: #FAF6F0;
+    --nav-bg: rgba(250,246,240,0.82);
+    --warm-glow: 1;
+    --warm-overlay: 1;
+    --shadow-img: 0 30px 80px -20px rgba(200,150,50,0.25), 0 0 120px -30px rgba(245,180,60,0.15);
+    --shadow-card: 0 4px 24px -6px rgba(0,0,0,0.06);
+    --status-color: #4ade80;
+    --status-glow: 0 0 10px rgba(74,222,128,0.5);
+    --toggle-track: #ddd5c8;
+    --dot-color: rgba(180,165,140,0.2);
+    --switch-ring: rgba(245,180,60,0.5);
+    --switch-ring-bg: rgba(245,180,60,0.08);
+  }
+
+  .light-off {
+    --bg: #0c0c0c;
+    --bg-deep: #111111;
+    --text-1: #eae6e0;
+    --text-2: #7a756e;
+    --text-3: #4a4640;
+    --border: rgba(255,255,255,0.06);
+    --card-bg: rgba(255,255,255,0.025);
+    --btn-bg: #eae6e0;
+    --btn-text: #0c0c0c;
+    --nav-bg: rgba(12,12,12,0.82);
+    --warm-glow: 0;
+    --warm-overlay: 0;
+    --shadow-img: 0 30px 80px -20px rgba(0,0,0,0.6);
+    --shadow-card: 0 4px 24px -6px rgba(0,0,0,0.25);
+    --status-color: #4a4640;
+    --status-glow: none;
+    --toggle-track: #2a2824;
+    --dot-color: rgba(255,255,255,0.03);
+    --switch-ring: rgba(255,255,255,0.1);
+    --switch-ring-bg: rgba(255,255,255,0.02);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .img-stack {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/11;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-img);
+    transition: box-shadow 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .img-stack img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: opacity;
+  }
+
+  .img-stack .img-off { opacity: 0; }
+  .img-stack .img-on  { opacity: 1; }
+
+  .light-off .img-stack .img-off { opacity: 1; }
+  .light-off .img-stack .img-on  { opacity: 0; }
+
+  .warm-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 45% 55% at 42% 38%,
+      rgba(255,200,80,0.12) 0%,
+      rgba(255,170,40,0.05) 40%,
+      transparent 70%
+    );
+    opacity: var(--warm-overlay);
+    transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 2;
+  }
+
+  .ambient-glow {
+    position: absolute;
+    width: 70%;
+    height: 80%;
+    top: 10%;
+    left: 15%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at 45% 40%,
+      rgba(255,190,60,0.18) 0%,
+      rgba(255,160,30,0.06) 50%,
+      transparent 75%
+    );
+    filter: blur(60px);
+    opacity: var(--warm-glow);
+    transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .light-on .ambient-glow {
+    animation: breathe 5s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.03); }
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    box-shadow: inset 0 0 100px 30px var(--bg);
+    transition: box-shadow 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dot-bg {
+    position: fixed; inset: 0; z-index: -1;
+    opacity: 0.4;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 28px 28px;
+    transition: opacity 0.9s ease;
+  }
+  .light-off .dot-bg { opacity: 0.2; }
+
+  /* ---- Toggle ---- */
+  .switch-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lamp-switch {
+    position: relative;
+    width: 56px;
+    height: 30px;
+    border-radius: 15px;
+    background: var(--toggle-track);
+    border: none;
+    cursor: pointer;
+    transition: background 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+  .lamp-switch:focus-visible {
+    box-shadow: 0 0 0 3px rgba(245,180,60,0.35);
+  }
+  .lamp-switch .knob {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    transition: transform 0.5s cubic-bezier(0.68, -0.1, 0.27, 1.12), background 0.4s ease, box-shadow 0.4s ease;
+  }
+  .light-off .lamp-switch .knob {
+    transform: translateX(26px);
+    background: #555;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  /* ---- Attention ring around switch ---- */
+  .switch-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 23px;
+    border: 1.5px solid var(--switch-ring);
+    background: var(--switch-ring-bg);
+    pointer-events: none;
+    z-index: 1;
+    animation: ring-pulse 2.5s ease-in-out infinite;
+    transition: border-color 0.6s ease, background 0.6s ease, opacity 0.6s ease;
+  }
+
+  .switch-ring.dismissed {
+    opacity: 0;
+    animation: none;
+  }
+
+  @keyframes ring-pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.04); }
+  }
+
+  /* ---- Hint arrow ---- */
+  .switch-hint {
+    position: absolute;
+    top: 50%;
+    right: -38px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+    animation: hint-nudge 2s ease-in-out infinite;
+    transition: opacity 0.5s ease;
+  }
+
+  .switch-hint.dismissed {
+    opacity: 0 !important;
+  }
+
+  @keyframes hint-nudge {
+    0%, 100% { transform: translateY(-50%) translateX(0); opacity: 0.6; }
+    50% { transform: translateY(-50%) translateX(4px); opacity: 1; }
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--status-color);
+    box-shadow: var(--status-glow);
+    transition: all 0.8s ease;
+  }
+
+  .t {
+    transition: background 0.9s cubic-bezier(0.4,0,0.2,1),
+                color 0.9s cubic-bezier(0.4,0,0.2,1),
+                border-color 0.9s cubic-bezier(0.4,0,0.2,1),
+                box-shadow 0.9s cubic-bezier(0.4,0,0.2,1),
+                opacity 0.9s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .cta {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  .cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 44px -10px rgba(0,0,0,0.2);
+  }
+  .light-off .cta:hover {
+    box-shadow: 0 14px 44px -10px rgba(255,255,255,0.1);
+  }
+
+  .cta-ghost {
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    background: transparent;
+    transition: all 0.35s ease;
+  }
+  .cta-ghost:hover {
+    border-color: var(--text-1);
+    color: var(--text-1);
+  }
+
+  .fcard {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    box-shadow: var(--shadow-card);
+    transition: all 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .fcard:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 40px -10px rgba(0,0,0,0.1);
+  }
+  .light-off .fcard:hover {
+    box-shadow: 0 14px 40px -10px rgba(255,255,255,0.04);
+  }
+
+  .sep {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border), transparent);
+    transition: background 0.9s ease;
+  }
+
+  .spec-cell {
+    background: var(--bg);
+    transition: background 0.9s ease, color 0.9s ease;
+  }
+  .spec-grid-bg {
+    background: var(--border);
+    transition: background 0.9s ease;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1),
+                transform 0.8s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  @keyframes heroIn {
+    0% { opacity: 0; transform: translateY(32px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .hero-anim { animation: heroIn 1s cubic-bezier(0.16,1,0.3,1) both; }
+  .hero-d1 { animation-delay: 0.1s; }
+  .hero-d2 { animation-delay: 0.25s; }
+  .hero-d3 { animation-delay: 0.4s; }
+  .hero-d4 { animation-delay: 0.55s; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--text-3); border-radius: 3px; }
+
+  .noise {
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0.018;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @keyframes floaty {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+  .scroll-float { animation: floaty 2.5s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+<div class="dot-bg"></div>
+
+<!-- ======== NAV ======== -->
+<nav class="fixed top-0 inset-x-0 z-50 t" style="background: var(--nav-bg); backdrop-filter: blur(24px); border-bottom: 1px solid var(--border);">
+  <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center t" style="background: var(--btn-bg);">
+        <iconify-icon icon="mdi:desk-lamp" style="color: var(--btn-text); font-size: 15px;" class="t"></iconify-icon>
+      </div>
+      <span class="text-[13px] font-semibold tracking-wide t" style="color: var(--text-1);">LUMIÈRE</span>
+    </a>
+
+    <div class="hidden md:flex items-center gap-7">
+      <a href="#features" class="text-[10px] font-semibold tracking-[0.18em] uppercase t" style="color: var(--text-3);" onmouseover="this.style.color='var(--text-1)'" onmouseout="this.style.color='var(--text-3)'">Features</a>
+      <a href="#specs" class="text-[10px] font-semibold tracking-[0.18em] uppercase t" style="color: var(--text-3);" onmouseover="this.style.color='var(--text-1)'" onmouseout="this.style.color='var(--text-3)'">Specs</a>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <!-- Switch with attention ring -->
+      <div class="switch-wrapper">
+        <div class="switch-ring" id="switchRing"></div>
+        <button class="lamp-switch" id="switch" aria-label="Toggle lamp" role="switch" aria-checked="true">
+          <div class="knob"></div>
+        </button>
+        <div class="switch-hint" id="switchHint">
+          <iconify-icon icon="mdi:chevron-left" style="font-size: 14px; color: var(--text-3);"></iconify-icon>
+        </div>
+      </div>
+      <button class="hidden sm:block cta px-4 py-1.5 rounded-full text-[11px] font-semibold tracking-wide buy-btn">Buy Now</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ======== HERO ======== -->
+<section class="min-h-screen flex flex-col items-center justify-center px-5 pt-16 pb-20 relative">
+
+  <div class="ambient-glow"></div>
+
+  <div class="status-pill hero-anim hero-d1 mb-7 relative z-10">
+    <div class="status-dot"></div>
+    <span class="text-[10px] font-medium tracking-[0.12em] t" style="color: var(--text-2);" id="statusLabel">ON · Warm White 3200K</span>
+  </div>
+
+  <div class="hero-anim hero-d2 relative z-10 w-full" style="max-width: 720px;">
+    <div class="img-stack">
+      <img
+        src="https://z-cdn-media.chatglm.cn/files/fed93e63-4cee-40d5-aff5-09adc878015b.jpg?auth_key=1881900612-97eecd4303d6433eaab7784c2d2b7771-0-91b8281edc4d89c521ac6872597bb158"
+        alt="Desk lamp on"
+        class="img-on"
+      />
+      <img
+        src="https://z-cdn-media.chatglm.cn/files/7d3db226-a215-418b-9cd2-955618505c26.jpg?auth_key=1881900612-d9c3ff47d8314bdfb6bc48b0538e206c-0-2dec9e71b81ece1e5455f76d1cae9ffe"
+        alt="Desk lamp off"
+        class="img-off"
+      />
+      <div class="warm-layer"></div>
+      <div class="vignette"></div>
+    </div>
+  </div>
+
+  <div class="text-center mt-10 relative z-10 max-w-lg">
+    <h1 class="hero-anim hero-d3 font-extralight tracking-tight leading-[1.08] t" style="font-size: clamp(1.9rem, 5vw, 3.2rem); color: var(--text-1);">
+      Smart Ambient<br><span class="font-serif italic font-normal">Desk Lamp</span>
+    </h1>
+    <p class="hero-anim hero-d4 mt-4 text-[13px] font-light leading-relaxed t" style="color: var(--text-2);">
+      See it in real light before you buy it.<br class="hidden sm:block">
+      Try the switch above.
+    </p>
+
+    <div class="hero-anim hero-d4 mt-7 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+      <button class="cta px-7 py-3 rounded-full text-[13px] font-semibold tracking-wide flex items-center gap-2 buy-btn">
+        Buy Now — $89
+        <iconify-icon icon="mdi:arrow-right" style="font-size: 15px;"></iconify-icon>
+      </button>
+      <button class="cta-ghost px-7 py-3 rounded-full text-[13px] font-medium tracking-wide flex items-center gap-2 t">
+        <iconify-icon icon="mdi:play-circle-outline" style="font-size: 17px;"></iconify-icon>
+        Watch Film
+      </button>
+    </div>
+  </div>
+
+  <div class="absolute bottom-7 left-1/2 -translate-x-1/2 scroll-float">
+    <iconify-icon icon="mdi:chevron-down" style="font-size: 18px; color: var(--text-3);" class="t"></iconify-icon>
+  </div>
+</section>
+
+<div class="sep max-w-3xl mx-auto"></div>
+
+<!-- ======== FEATURES ======== -->
+<section id="features" class="py-20 px-5">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-14 reveal">
+      <span class="text-[10px] font-bold tracking-[0.22em] uppercase t" style="color: var(--text-3);">Why Lumière</span>
+      <h2 class="mt-3 font-extralight tracking-tight t" style="font-size: clamp(1.4rem, 3.2vw, 2.2rem); color: var(--text-1);">
+        Designed for <span class="font-serif italic font-normal">moments</span> that matter
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:lightbulb-on-outline" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Adaptive Color Temperature</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">2700K warm to 6500K daylight. Adjusts automatically to your time of day.</p>
+      </div>
+
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:gesture-tap" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Touch & Gesture Control</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">Swipe to dim, tap to toggle. No buttons, no apps — just intuitive interaction.</p>
+      </div>
+
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:eye-outline" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Zero-Flicker Eye Care</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">DC-driven LED with no visible flicker at any brightness. TÜR Rheinland certified.</p>
+      </div>
+
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:brain" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Ambient Intelligence</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">Built-in sensor learns your habits. On when you sit, off when you leave.</p>
+      </div>
+
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:cellphone-link" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Smart Home Ready</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">Apple Home, Google Home, Alexa. Voice control your entire lighting scene.</p>
+      </div>
+
+      <div class="fcard rounded-2xl p-6 t reveal">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-4 t" style="background: var(--border);">
+          <iconify-icon icon="mdi:leaf" style="font-size: 20px; color: var(--text-1);" class="t"></iconify-icon>
+        </div>
+        <h3 class="text-[13px] font-semibold mb-1.5 t" style="color: var(--text-1);">Sustainably Built</h3>
+        <p class="text-[12px] font-light leading-relaxed t" style="color: var(--text-2);">Recycled aluminum body. 50,000-hour lifespan. Only 8W max power.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep max-w-3xl mx-auto"></div>
+
+<!-- ======== QUOTE ======== -->
+<section class="py-20 px-5">
+  <div class="max-w-2xl mx-auto text-center reveal">
+    <iconify-icon icon="mdi:format-quote-open" style="font-size: 36px; color: var(--text-3); opacity: 0.4;" class="t"></iconify-icon>
+    <blockquote class="mt-5 font-serif italic text-xl md:text-2xl font-normal leading-snug t" style="color: var(--text-1);">
+      The first lamp that understands light isn't just brightness — it's feeling.
+    </blockquote>
+    <div class="mt-7 flex items-center justify-center gap-3">
+      <div class="w-9 h-9 rounded-full overflow-hidden t" style="background: var(--bg-deep);">
+        <img src="https://picsum.photos/seed/lumiere-designer/72/72.jpg" alt="" class="w-full h-full object-cover">
+      </div>
+      <div class="text-left">
+        <p class="text-[12px] font-medium t" style="color: var(--text-1);">Chen Yifei</p>
+        <p class="text-[10px] t" style="color: var(--text-3);">Lead Designer, Lumière Studio</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep max-w-3xl mx-auto"></div>
+
+<!-- ======== SPECS ======== -->
+<section id="specs" class="py-20 px-5">
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-14 reveal">
+      <span class="text-[10px] font-bold tracking-[0.22em] uppercase t" style="color: var(--text-3);">Specifications</span>
+      <h2 class="mt-3 font-extralight tracking-tight t" style="font-size: clamp(1.4rem, 3.2vw, 2.2rem); color: var(--text-1);">
+        The <span class="font-serif italic font-normal">numbers</span>
+      </h2>
+    </div>
+
+    <div class="rounded-2xl overflow-hidden reveal spec-grid-bg" style="background: var(--border);">
+      <div class="grid grid-cols-2 md:grid-cols-4">
+        <div class="spec-cell p-7 text-center t">
+          <p class="text-3xl font-extralight tracking-tight t" style="color: var(--text-1);">8W</p>
+          <p class="mt-1.5 text-[9px] font-bold tracking-[0.2em] uppercase t" style="color: var(--text-3);">Max Power</p>
+        </div>
+        <div class="spec-cell p-7 text-center t">
+          <p class="text-3xl font-extralight tracking-tight t" style="color: var(--text-1);">50K</p>
+          <p class="mt-1.5 text-[9px] font-bold tracking-[0.2em] uppercase t" style="color: var(--text-3);">Hours</p>
+        </div>
+        <div class="spec-cell p-7 text-center t">
+          <p class="text-3xl font-extralight tracking-tight t" style="color: var(--text-1);">320°</p>
+          <p class="mt-1.5 text-[9px] font-bold tracking-[0.2em] uppercase t" style="color: var(--text-3);">Arm Range</p>
+        </div>
+        <div class="spec-cell p-7 text-center t">
+          <p class="text-3xl font-extralight tracking-tight t" style="color: var(--text-1);">0.8<span class="text-lg">kg</span></p>
+          <p class="mt-1.5 text-[9px] font-bold tracking-[0.2em] uppercase t" style="color: var(--text-3);">Weight</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== FINAL CTA ======== -->
+<section class="py-20 px-5">
+  <div class="max-w-xl mx-auto text-center reveal">
+    <h2 class="font-extralight tracking-tight t" style="font-size: clamp(1.6rem, 3.5vw, 2.6rem); color: var(--text-1);">
+      Ready to see the <span class="font-serif italic font-normal">difference</span>?
+    </h2>
+    <p class="mt-3 text-[13px] font-light t" style="color: var(--text-2);">Free shipping · 30-day return · 3-year warranty</p>
+    <button class="cta mt-7 px-9 py-3.5 rounded-full text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 buy-btn">
+      Add to Cart — $89
+      <iconify-icon icon="mdi:cart-outline" style="font-size: 16px;"></iconify-icon>
+    </button>
+    <p class="mt-3 text-[10px] t" style="color: var(--text-3);">
+      <iconify-icon icon="mdi:shield-check-outline" style="font-size: 12px; vertical-align: -1px;"></iconify-icon>
+      Secure checkout · 2-day delivery
+    </p>
+  </div>
+</section>
+
+<!-- ======== FOOTER ======== -->
+<footer class="py-10 px-5 t" style="border-top: 1px solid var(--border);">
+  <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
+    <div class="flex items-center gap-2">
+      <div class="w-5 h-5 rounded-md flex items-center justify-center t" style="background: var(--btn-bg);">
+        <iconify-icon icon="mdi:desk-lamp" style="color: var(--btn-text); font-size: 11px;" class="t"></iconify-icon>
+      </div>
+      <span class="text-[11px] font-medium tracking-wide t" style="color: var(--text-3);">LUMIÈRE © 2025</span>
+    </div>
+    <div class="flex items-center gap-5">
+      <a href="#" class="text-[10px] tracking-wide t" style="color: var(--text-3);">Privacy</a>
+      <a href="#" class="text-[10px] tracking-wide t" style="color: var(--text-3);">Terms</a>
+      <a href="#" class="text-[10px] tracking-wide t" style="color: var(--text-3);">Support</a>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="#" class="t" style="color: var(--text-3);"><iconify-icon icon="mdi:instagram" style="font-size: 16px;"></iconify-icon></a>
+      <a href="#" class="t" style="color: var(--text-3);"><iconify-icon icon="mdi:twitter" style="font-size: 16px;"></iconify-icon></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const root = document.documentElement;
+  const sw = document.getElementById('switch');
+  const label = document.getElementById('statusLabel');
+  const ring = document.getElementById('switchRing');
+  const hint = document.getElementById('switchHint');
+  let isOn = true;
+  let dismissed = false;
+
+  function dismissAttention() {
+    if (dismissed) return;
+    dismissed = true;
+    ring.classList.add('dismissed');
+    hint.classList.add('dismissed');
+  }
+
+  function toggle() {
+    isOn = !isOn;
+    root.classList.toggle('light-on', isOn);
+    root.classList.toggle('light-off', !isOn);
+    sw.setAttribute('aria-checked', isOn);
+    label.textContent = isOn ? 'ON · Warm White 3200K' : 'OFF · Standby';
+    dismissAttention();
+  }
+
+  sw.addEventListener('click', toggle);
+  sw.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+  });
+
+  // Auto-dismiss ring after 6 seconds if not clicked
+  setTimeout(dismissAttention, 6000);
+
+  // Buy buttons
+  document.querySelectorAll('.buy-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const toast = document.createElement('div');
+      toast.textContent = '✓  Added to cart';
+      Object.assign(toast.style, {
+        position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%) translateY(12px)',
+        padding: '10px 22px', borderRadius: '100px', fontSize: '12px', fontWeight: '600',
+        background: 'var(--text-1)', color: 'var(--bg)', zIndex: '200',
+        opacity: '0', transition: 'all 0.4s cubic-bezier(0.16,1,0.3,1)',
+        boxShadow: '0 10px 36px -8px rgba(0,0,0,0.25)',
+        pointerEvents: 'none', letterSpacing: '0.02em'
+      });
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+      });
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(12px)';
+        setTimeout(() => toast.remove(), 400);
+      }, 2000);
+    });
+  });
+
+  // Scroll reveal
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const siblings = e.target.parentElement.querySelectorAll('.reveal');
+        let idx = Array.from(siblings).indexOf(e.target);
+        e.target.style.transitionDelay = `${idx * 0.07}s`;
+        e.target.classList.add('visible');
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => {
+    el.style.transition = `opacity 0.8s cubic-bezier(0.16,1,0.3,1) var(--delay, 0s),
+                            transform 0.8s cubic-bezier(0.16,1,0.3,1) var(--delay, 0s),
+                            background 0.9s ease, color 0.9s ease, border-color 0.9s ease, box-shadow 0.5s ease`;
+    obs.observe(el);
+  });
+
+  // Subtle parallax on glow
+  const glow = document.querySelector('.ambient-glow');
+  document.addEventListener('mousemove', e => {
+    if (!isOn) return;
+    const mx = (e.clientX / innerWidth - 0.5) * 30;
+    const my = (e.clientY / innerHeight - 0.5) * 20;
+    glow.style.transform = `translate(${mx}px, ${my}px)`;
+  });
+</script>
+</body>
+</html>
